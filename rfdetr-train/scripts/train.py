@@ -102,10 +102,11 @@ def _write_eval_results(args: argparse.Namespace) -> None:
     with (args.output_dir / "metrics.csv").open() as f:
         rows = [r for r in csv.DictReader(f) if r.get("test/mAP_50")]
     if not rows:
-        logger.warning(
-            "No test metrics in metrics.csv; %s not written", args.eval_results
+        # Raised after training, so the weights are already saved.
+        sys.exit(
+            f"No test metrics in {args.output_dir / 'metrics.csv'}: the test "
+            f"evaluation did not run or failed; {args.eval_results} not written"
         )
-        return
     r = rows[-1]
     results = {
         "precision": float(r["test/precision"]),

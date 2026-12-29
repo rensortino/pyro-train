@@ -76,7 +76,9 @@ input shape changes:
   - rfdetr's rectangular resize otherwise forces every frame to a 1333 px long side, ignoring
     `resolution` and multi-scale (patched in both rfdetr's COCO and YOLO loaders);
   - positional embeddings are baked in for a fixed ONNX shape.
-- `supervise.py` restarts training from `last.ckpt` after a native crash.
+- `supervise.py` restarts training from `last.ckpt` after a native crash, only
+  if this launch wrote it: a new run never resumes an old one (pass `--resume`
+  for that).
 - Metrics are logged to MLflow in the repository's `runs/mlflow` (experiment `rfdetr`), next to the
   YOLO runs: `make mlflow_start` from the repository root. They are also in `metrics.csv` in the
   output folder.

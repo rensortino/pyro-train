@@ -14,36 +14,44 @@ It is a separate uv project (Python 3.11, `rfdetr[train]==1.7.1`, `torch==2.12.0
 ```bash
 cd rfdetr-train
 uv sync
-./train_1024x576.sh <yolo_train_val_dir> <yolo_test_dir> [out_dir]
+./train_1024x576.sh <yolo_train_val_dir> [out_dir]
+uv run python scripts/test.py --checkpoint <out_dir>/checkpoint_best_total.pth \
+  --test-dir <yolo_test_dir> --short-side 576 --output <eval_results.json>
+uv run python scripts/export_onnx.py --checkpoint <out_dir>/checkpoint_best_total.pth \
+  --short-side 576 --frame-width 1280 --frame-height 720 --output-dir <onnx_dir>
 ```
 
 `out_dir` defaults to `data/02_models/rfdetr/best` at the repository root, next to the YOLO
-models; the ONNX export goes to `data/02_models/rfdetr-export/best/onnx` and the linked dataset to
-`data/01_model_input/rfdetr`.
+models, and the linked dataset goes to `data/01_model_input/rfdetr`. `dvc.yaml` runs the three
+steps with the repository's paths (see below).
 
-The script runs three steps:
-1. links the splits of pyro-dataset's `data/processed/yolo_train_val` (`{images,labels}/{train,val}`)
-   and `data/processed/yolo_test` (`{images,labels}/test`) into the `{train,valid,test}/{images,labels}`
-   layout of rfdetr's built-in YOLO loader, which reads the labels directly.
-2. `scripts/train.py` fine-tunes from the COCO-pretrained RF-DETR-nano. Training takes several
-   hours on an RTX 4090. The checkpoint with the best val mAP is `checkpoint_best_total.pth`; it is
-   then scored on the test split, written to `data/03_reporting/rfdetr/eval/eval_results.json`.
+1. `train_1024x576.sh` links the splits of pyro-dataset's `data/processed/yolo_train_val`
+   (`{images,labels}/{train,val}`) into the `{train,valid}/{images,labels}` layout of rfdetr's
+   built-in YOLO loader, which reads the labels directly. `scripts/train.py` then fine-tunes from
+   the COCO-pretrained RF-DETR-nano. Training takes several hours on an RTX 4090. The checkpoint
+   with the best val mAP is `checkpoint_best_total.pth`.
+2. `scripts/test.py` scores it on pyro-dataset's `data/processed/yolo_test`
+   (`{images,labels}/test`) with rfdetr's evaluator, in the schema of YOLO's `eval_results.json`.
+   It is not rfdetr's `run_test`, which would score the last EMA weights instead of the best ones.
 3. `scripts/export_onnx.py` exports ONNX FP32 and dynamic INT8 at input `[1, 3, 576, 1024]`.
 
 ## DVC and CI
 
-`dvc.yaml` here holds the training as a DVC stage, separate from the root pipeline so a bare
-`dvc repro` at the root never trains RF-DETR. It keeps only `checkpoint_best_total.pth` and the
-small files of the run, and tracks the ONNX export and the test metrics:
+`dvc.yaml` here holds the three steps as DVC stages, separate from the root pipeline so a bare
+`dvc repro` at the root never trains RF-DETR. Training is a stage of its own, so a failed test or
+export never costs the weights. It keeps only `checkpoint_best_total.pth` and the small files of
+the run.
 
 ```bash
+# from the repository root
 uv run dvc get https://github.com/pyronear/pyro-dataset data/processed/yolo_test \
-  --rev v4.7.0 --out ./data/test/yolo_test     # from the repository root
-DATASET_SOURCE=dvc uv run dvc repro rfdetr-train/dvc.yaml:train_rfdetr
+  --rev v4.7.0 --out ./data/test/yolo_test
+DATASET_SOURCE=dvc uv run dvc repro rfdetr-train/dvc.yaml
 ```
 
-In CI, pushing a `train_rfdetr_<name>` branch runs this stage, then `evaluate_1024x576.sh`, and
-opens the result pull request (see the root README).
+In CI, pushing a `train_rfdetr_<name>` branch runs the training stage and pushes the weights, then
+runs the test and export stages and `evaluate_1024x576.sh`, and opens the result pull request (see
+the root README).
 
 ## Evaluation and report
 

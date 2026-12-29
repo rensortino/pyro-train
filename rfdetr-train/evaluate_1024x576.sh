@@ -7,7 +7,7 @@
 #
 # The dirs are pyro-dataset's data/processed/sequential_train_val/val and
 # data/processed/sequential_test/test ({wildfire,fp}/<sequence>/{images,labels}).
-# The image-level test metrics (eval/eval_results.json) come from training.
+# The image-level test metrics (eval/eval_results.json) come from scripts/test.py.
 set -euo pipefail
 HERE=$(dirname "$(realpath "$0")")
 VAL=$(realpath "$1") TEST=$(realpath "$2")

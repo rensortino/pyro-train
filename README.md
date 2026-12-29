@@ -210,7 +210,7 @@ Pushing a `train_*` branch to this repository trains on a GPU runner
 
 - `train_<name>` trains YOLO (`dvc repro train_yolo_best`);
 - `train_rfdetr_<name>` trains RF-DETR-nano 1024x576
-  (`dvc repro rfdetr-train/dvc.yaml:train_rfdetr`, see [rfdetr-train](./rfdetr-train/README.md)).
+  (`dvc repro rfdetr-train/dvc.yaml`, see [rfdetr-train](./rfdetr-train/README.md)).
 
 Either way, the run pushes the model to the DVC remote, scores it and main's
 model on the same test sets, and opens a `result_<...>` pull request with the

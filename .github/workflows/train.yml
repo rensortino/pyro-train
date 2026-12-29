@@ -136,13 +136,6 @@ jobs:
       # disk. Pushing between the two stops a late failure from destroying the
       # model, which is what happened on 2026-09-07: train_yolo_best succeeded
       # twice, and both models died with the runner.
-      # RF-DETR scores its best checkpoint on it at the end of training.
-      - name: Download test dataset
-        run: |
-          uv run dvc get https://github.com/pyronear/pyro-dataset \
-            data/processed/yolo_test --rev "$DATASET_REV" \
-            --out ./data/test/yolo_test
-
       - name: Train
         run: uv run dvc repro "$STAGE"
 
@@ -168,12 +161,19 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: trained model from $GITHUB_REF_NAME [skip ci]"
           git push --force origin "$RESULT_BRANCH"
 
-      # A bare `dvc repro` only covers the root dvc.yaml (YOLO); RF-DETR needs
-      # just the sequential val set for its engine parameter search.
+      - name: Download test dataset
+        run: |
+          uv run dvc get https://github.com/pyronear/pyro-dataset \
+            data/processed/yolo_test --rev "$DATASET_REV" \
+            --out ./data/test/yolo_test
+
+      # A bare `dvc repro` only covers the root dvc.yaml (YOLO). RF-DETR runs
+      # its test and export stages, and fetches the sequential val set for its
+      # engine parameter search.
       - name: Run the rest of the pipeline
         run: |
           if [ "$MODEL" = rfdetr ]; then
-            uv run dvc repro fetch_sequential_val
+            uv run dvc repro rfdetr-train/dvc.yaml fetch_sequential_val
           else
             uv run dvc repro
           fi
@@ -198,7 +198,7 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: training results from $BRANCH_NAME [skip ci]"
           git push --force origin "$RESULT_BRANCH"
 
-      # RF-DETR wrote its eval_results.json at the end of training.
+      # RF-DETR's test stage already wrote its eval_results.json.
       - name: Run evaluation
         if: env.MODEL == 'yolo'
         run: |

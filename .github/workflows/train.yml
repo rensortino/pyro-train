@@ -25,15 +25,16 @@ jobs:
       ec2-instance-id: ${{ steps.start-ec2-runner.outputs.ec2-instance-id }}
       model: ${{ steps.model.outputs.model }}
     steps:
-      # RF-DETR shares YOLO's T4 for now. 100 epochs took several hours on an
-      # RTX 4090, so a T4 may approach the 24h job limit; its torch also needs
-      # NVIDIA driver >= 580 (CUDA 13) on the runner image.
+      # RF-DETR trains on an A10G (g5.2xlarge): 100 epochs took several hours
+      # on an RTX 4090, so a T4 would risk the 24h job limit. 32 GB of RAM,
+      # as g5.xlarge's 16 is tight for its data loaders. The runner image's
+      # NVIDIA driver (580) supports its CUDA 13 torch.
       - name: Select the model and instance from the branch name
         id: model
         run: |
           case "$GITHUB_REF_NAME" in
             train_yolo_?*) echo "model=yolo"; echo "instance-type=g4dn.xlarge" ;;
-            train_rfdetr_?*) echo "model=rfdetr"; echo "instance-type=g4dn.xlarge" ;;
+            train_rfdetr_?*) echo "model=rfdetr"; echo "instance-type=g5.2xlarge" ;;
             *)
               echo "::error::Branch '$GITHUB_REF_NAME' selects no model: name it train_yolo_<name> or train_rfdetr_<name>."
               exit 1 ;;

@@ -113,6 +113,15 @@ jobs:
       - name: Install dependencies
         run: uv sync
 
+      # rfdetr-train has its own torch, built for CUDA 13 (NVIDIA driver >=
+      # 580). Fail here, in a minute, rather than hours later or on the CPU.
+      - name: Check CUDA in the RF-DETR environment
+        if: env.MODEL == 'rfdetr'
+        working-directory: rfdetr-train
+        run: |
+          nvidia-smi
+          uv run python -c "import torch, sys; ok = torch.cuda.is_available(); print(f'torch {torch.__version__}, CUDA {torch.version.cuda}:', torch.cuda.get_device_name(0) if ok else 'no usable GPU'); sys.exit(not ok)"
+
       - name: Restore the trained model checkpoint
         run: |
           RESULT_BRANCH="result_${GITHUB_REF_NAME#train_}"

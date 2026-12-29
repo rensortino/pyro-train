@@ -78,7 +78,7 @@ input shape changes:
   - positional embeddings are baked in for a fixed ONNX shape.
 - `supervise.py` restarts training from `last.ckpt` after a native crash, only
   if this launch wrote it: a new run never resumes an old one (pass `--resume`
-  for that).
+  for that). `train.py` stops with an error if CUDA is not available.
 - Metrics are logged to MLflow in the repository's `runs/mlflow` (experiment `rfdetr`), next to the
   YOLO runs: `make mlflow_start` from the repository root. They are also in `metrics.csv` in the
   output folder.

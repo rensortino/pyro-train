@@ -66,6 +66,19 @@ def _supervise(args: argparse.Namespace) -> int:
     return run_with_restarts(run, last, args.max_restarts)
 
 
+def _require_cuda() -> None:
+    """Stop unless a CUDA GPU works: rfdetr would otherwise train on CPU."""
+    import torch  # noqa: PLC0415
+
+    if not torch.cuda.is_available():
+        sys.exit(
+            f"CUDA is not available (torch {torch.__version__}, built for CUDA "
+            f"{torch.version.cuda}): refusing to train on CPU. Check the GPU and "
+            "that the NVIDIA driver supports this CUDA version."
+        )
+    logger.info("CUDA OK: %s", torch.cuda.get_device_name(0))
+
+
 def _write_eval_results(args: argparse.Namespace) -> None:
     """Write the test metrics rfdetr logged in the schema of YOLO's evaluate.py.
 
@@ -128,6 +141,7 @@ def main() -> None:
     args = p.parse_args()
 
     if os.environ.get(_CHILD_ENV) != "1":
+        _require_cuda()
         # Measured around the supervisor so restarts count as one run, like a
         # YOLO training (emissions.json next to the weights, EMISSIONS_S3_URI).
         tracker = carbon.start_tracker(f"rfdetr-{args.output_dir.name}")

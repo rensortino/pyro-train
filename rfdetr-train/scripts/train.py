@@ -50,8 +50,10 @@ def _supervise(args: argparse.Namespace) -> int:
 
     def run(resume: bool) -> int:
         argv = list(sys.argv[1:])
-        if resume and args.resume is None:
-            argv += ["--resume", str(last)]
+        if resume:
+            # After a crash, continue from this launch's last.ckpt, not from the
+            # --resume checkpoint it started from.
+            argv = _without_resume(argv) + ["--resume", str(last)]
         # rfdetr overwrites metrics.csv when resuming: keep earlier epochs' log.
         metrics = args.output_dir / "metrics.csv"
         if resume and metrics.exists():
@@ -64,6 +66,19 @@ def _supervise(args: argparse.Namespace) -> int:
         return subprocess.run([sys.executable, __file__, *argv], env=env).returncode
 
     return run_with_restarts(run, last, args.max_restarts)
+
+
+def _without_resume(argv: list[str]) -> list[str]:
+    """Drop ``--resume X`` / ``--resume=X`` from a command line."""
+    out, skip = [], False
+    for a in argv:
+        if skip:
+            skip = False
+        elif a == "--resume":
+            skip = True
+        elif not a.startswith("--resume="):
+            out.append(a)
+    return out
 
 
 def _require_cuda() -> None:

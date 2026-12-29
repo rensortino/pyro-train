@@ -1,7 +1,8 @@
 name: Train on GPU
 
-# The branch name selects the model: train_rfdetr_* trains RF-DETR
-# (rfdetr-train/), any other train_* trains YOLO.
+# The branch name selects the model: train_yolo_<name> trains YOLO,
+# train_rfdetr_<name> trains RF-DETR (rfdetr-train/). Any other train_*
+# branch fails before a GPU instance starts.
 on:
   push:
     branches:
@@ -31,8 +32,11 @@ jobs:
         id: model
         run: |
           case "$GITHUB_REF_NAME" in
-            train_rfdetr_*) echo "model=rfdetr"; echo "instance-type=g4dn.xlarge" ;;
-            *) echo "model=yolo"; echo "instance-type=g4dn.xlarge" ;;
+            train_yolo_?*) echo "model=yolo"; echo "instance-type=g4dn.xlarge" ;;
+            train_rfdetr_?*) echo "model=rfdetr"; echo "instance-type=g4dn.xlarge" ;;
+            *)
+              echo "::error::Branch '$GITHUB_REF_NAME' selects no model: name it train_yolo_<name> or train_rfdetr_<name>."
+              exit 1 ;;
           esac >> "$GITHUB_OUTPUT"
 
       - name: Configure AWS credentials
@@ -347,7 +351,9 @@ jobs:
     name: Stop EC2 GPU runner
     needs: [start-runner, train]
     runs-on: ubuntu-latest
-    if: ${{ always() }}
+    # Skipped when no instance was started, e.g. for a branch name that
+    # selects no model.
+    if: ${{ always() && needs.start-runner.outputs.ec2-instance-id != '' }}
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4

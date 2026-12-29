@@ -208,9 +208,12 @@ Follow the steps:
 Pushing a `train_*` branch to this repository trains on a GPU runner
 (`.github/workflows/train.yml`); the branch name selects the model:
 
-- `train_<name>` trains YOLO (`dvc repro train_yolo_best`);
+- `train_yolo_<name>` trains YOLO (`dvc repro train_yolo_best`);
 - `train_rfdetr_<name>` trains RF-DETR-nano 1024x576
   (`dvc repro rfdetr-train/dvc.yaml`, see [rfdetr-train](./rfdetr-train/README.md)).
+
+Any other `train_*` branch fails before a GPU instance starts, so a typo never
+trains the wrong model.
 
 Either way, the run pushes the model to the DVC remote, scores it and main's
 model on the same test sets, and opens a `result_<...>` pull request with the

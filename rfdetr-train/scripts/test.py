@@ -14,7 +14,6 @@ and recall are at the best-F1 confidence, like ultralytics' mp/mr.
 import argparse
 import json
 import logging
-import shutil
 import sys
 import tempfile
 from pathlib import Path
@@ -33,13 +32,14 @@ def _rfdetr_layout(test_dir: Path, root: Path) -> None:
     """Link pyro-dataset's yolo_test into the layout rfdetr's YOLO loader wants.
 
     It reads ``data.yaml`` and ``test/{images,labels}``, and recognizes a YOLO
-    dataset by a ``train/images`` folder, left empty here.
+    dataset by a ``train/images`` folder, left empty here. The single class is
+    written here rather than read, as the training does.
     """
     (root / "train" / "images").mkdir(parents=True)
     (root / "test").mkdir()
     for d in ("images", "labels"):
         (root / "test" / d).symlink_to((test_dir / d / "test").resolve())
-    shutil.copy(test_dir / "data.yaml", root / "data.yaml")
+    (root / "data.yaml").write_text("nc: 1\nnames: [smoke]\n")
 
 
 def main() -> None:

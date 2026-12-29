@@ -20,10 +20,11 @@ cd "$HERE"
 
 # rfdetr reads YOLO natively but wants {train,valid}/{images,labels} and a
 # data.yaml at the root: link pyro-dataset's split folders into that layout.
+# data.yaml is written here: the Hugging Face dataset (DATASET_SOURCE=hf) has none.
 link() { mkdir -p "$DATA/$3"; for d in images labels; do ln -sfn "$(realpath "$1/$d/$2")" "$DATA/$3/$d"; done; }
 link "$TRAIN_VAL" train train
 link "$TRAIN_VAL" val valid
-cp "$TRAIN_VAL/data.yaml" "$DATA/data.yaml"
+printf 'nc: 1\nnames: [smoke]\n' > "$DATA/data.yaml"
 
 # short side 576 on 1280x720 frames -> 1024x576; effective batch 2 x 8 = 16.
 # num-workers 2: 8 saturated RAM, 4 hit a native SIGSEGV on torch 2.12 + CUDA 13;

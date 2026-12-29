@@ -58,6 +58,9 @@ def main() -> None:
             out = args.labels_dir / category / seq.name / "labels"
             out.mkdir(parents=True, exist_ok=True)
             for frame, img, d in zip(frames, pil, dets, strict=True):
+                # num_classes=1 still leaves the head a second (background-like)
+                # output; smoke is class 0, as in the YOLO labels.
+                d = d[d.class_id == 0]
                 w, h = img.size
                 lines = [
                     f"0 {(x1 + x2) / 2 / w:.6f} {(y1 + y2) / 2 / h:.6f} "
